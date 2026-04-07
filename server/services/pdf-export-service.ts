@@ -1,0 +1,301 @@
+/**
+ * PDF Export Service
+ * Generates PDF documents with letterhead integration
+ * Supports Minutes, Financial Reports, and Quarterly Reports
+ */
+
+export interface PDFOptions {
+  title: string;
+  content: string;
+  letterhead?: {
+    organizationName: string;
+    organizationSubtitle?: string;
+    logoUrl?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    website?: string;
+    footerText?: string;
+  };
+  author?: string;
+  createdDate?: Date;
+}
+
+/**
+ * Generate PDF from HTML content
+ * In production, integrate with pdfkit or puppeteer
+ */
+export async function generatePDF(options: PDFOptions): Promise<Buffer> {
+  try {
+    // Generate HTML content with letterhead
+    const htmlContent = generateHTMLWithLetterhead(options);
+
+    // In test mode, return mock PDF buffer
+    if (process.env.NODE_ENV === "development") {
+      console.log("[TEST MODE] PDF generated for:", options.title);
+      return Buffer.from(htmlContent);
+    }
+
+    // In production, use pdfkit or puppeteer
+    // TODO: Integrate real PDF generation
+    // const PDFDocument = require("pdfkit");
+    // const doc = new PDFDocument();
+    // doc.text(htmlContent);
+    // return doc.getBuffer();
+
+    return Buffer.from(htmlContent);
+  } catch (error) {
+    console.error("Error generating PDF:", error);
+    throw new Error("Failed to generate PDF");
+  }
+}
+
+/**
+ * Generate HTML content with letterhead
+ */
+function generateHTMLWithLetterhead(options: PDFOptions): string {
+  const letterhead = options.letterhead;
+  const createdDate = options.createdDate || new Date();
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
+    .page { width: 8.5in; height: 11in; margin: 0 auto; padding: 0.5in; page-break-after: always; }
+    .letterhead { text-align: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 2px solid #333; }
+    .letterhead-logo { max-width: 80px; margin-bottom: 0.5rem; }
+    .letterhead-title { font-size: 24px; font-weight: bold; margin: 0.25rem 0; }
+    .letterhead-subtitle { font-size: 14px; color: #666; margin: 0.25rem 0; }
+    .letterhead-contact { font-size: 11px; color: #666; margin-top: 0.5rem; line-height: 1.4; }
+    .letterhead-contact p { margin: 0.1rem 0; }
+    .document-title { font-size: 18px; font-weight: bold; text-align: center; margin: 1.5rem 0; }
+    .document-meta { font-size: 11px; color: #666; margin-bottom: 1rem; }
+    .content { font-size: 12px; line-height: 1.8; margin-bottom: 2rem; }
+    .content p { margin-bottom: 0.5rem; }
+    .content h2 { font-size: 14px; font-weight: bold; margin-top: 1rem; margin-bottom: 0.5rem; background: #f5f5f5; padding: 0.25rem 0.5rem; }
+    .content h3 { font-size: 12px; font-weight: bold; margin-top: 0.75rem; margin-bottom: 0.25rem; }
+    .content ul { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+    .content li { margin-bottom: 0.25rem; }
+    table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 11px; }
+    th, td { border: 1px solid #ddd; padding: 0.25rem 0.5rem; text-align: left; }
+    th { background-color: #f0f0f0; font-weight: bold; }
+    .footer { text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #ccc; font-size: 10px; color: #666; }
+    .footer p { margin: 0.25rem 0; }
+    @media print {
+      body { margin: 0; padding: 0; }
+      .page { margin: 0; padding: 0.5in; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Letterhead -->
+    ${
+      letterhead
+        ? `
+    <div class="letterhead">
+      ${letterhead.logoUrl ? `<img src="${letterhead.logoUrl}" class="letterhead-logo" alt="Logo">` : ""}
+      <p class="letterhead-title">${letterhead.organizationName}</p>
+      ${letterhead.organizationSubtitle ? `<p class="letterhead-subtitle">${letterhead.organizationSubtitle}</p>` : ""}
+      <div class="letterhead-contact">
+        ${letterhead.address ? `<p>${letterhead.address}</p>` : ""}
+        ${letterhead.phone ? `<p>Phone: ${letterhead.phone}</p>` : ""}
+        ${letterhead.email ? `<p>Email: ${letterhead.email}</p>` : ""}
+        ${letterhead.website ? `<p>Website: ${letterhead.website}</p>` : ""}
+      </div>
+    </div>
+    `
+        : ""
+    }
+
+    <!-- Document Title -->
+    <h1 class="document-title">${options.title}</h1>
+
+    <!-- Document Metadata -->
+    <div class="document-meta">
+      <p><strong>Generated:</strong> ${createdDate.toLocaleDateString()} ${createdDate.toLocaleTimeString()}</p>
+      ${options.author ? `<p><strong>Prepared by:</strong> ${options.author}</p>` : ""}
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      ${options.content}
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      ${letterhead?.footerText ? `<p>${letterhead.footerText}</p>` : ""}
+      <p>Generated by Catholic Youth Group Tracker</p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+}
+
+/**
+ * Generate Minutes PDF
+ */
+export async function generateMinutesPDF(data: {
+  title: string;
+  date: Date;
+  attendees: string[];
+  content: string;
+  letterhead?: any;
+  author?: string;
+}): Promise<Buffer> {
+  const htmlContent = `
+    <h2>Meeting Details</h2>
+    <p><strong>Date:</strong> ${data.date.toLocaleDateString()}</p>
+    <p><strong>Attendees:</strong> ${data.attendees.join(", ")}</p>
+    
+    <h2>Minutes</h2>
+    <p>${data.content}</p>
+  `;
+
+  return generatePDF({
+    title: data.title,
+    content: htmlContent,
+    letterhead: data.letterhead,
+    author: data.author,
+    createdDate: data.date,
+  });
+}
+
+/**
+ * Generate Financial Report PDF
+ */
+export async function generateFinancialReportPDF(data: {
+  period: string;
+  totalInflows: number;
+  totalOutflows: number;
+  balance: number;
+  transactions?: any[];
+  letterhead?: any;
+  author?: string;
+}): Promise<Buffer> {
+  const htmlContent = `
+    <h2>Financial Summary</h2>
+    <table>
+      <tr>
+        <th>Category</th>
+        <th>Amount (KES)</th>
+      </tr>
+      <tr>
+        <td>Total Inflows</td>
+        <td>${data.totalInflows.toLocaleString()}</td>
+      </tr>
+      <tr>
+        <td>Total Outflows</td>
+        <td>${data.totalOutflows.toLocaleString()}</td>
+      </tr>
+      <tr style="font-weight: bold;">
+        <td>Balance</td>
+        <td>${data.balance.toLocaleString()}</td>
+      </tr>
+    </table>
+
+    ${
+      data.transactions && data.transactions.length > 0
+        ? `
+    <h2>Transactions</h2>
+    <table>
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Type</th>
+        <th>Amount (KES)</th>
+      </tr>
+      ${data.transactions
+        .map(
+          (t) => `
+        <tr>
+          <td>${new Date(t.date).toLocaleDateString()}</td>
+          <td>${t.description}</td>
+          <td>${t.type}</td>
+          <td>${t.amount.toLocaleString()}</td>
+        </tr>
+      `
+        )
+        .join("")}
+    </table>
+    `
+        : ""
+    }
+  `;
+
+  return generatePDF({
+    title: `Financial Report - ${data.period}`,
+    content: htmlContent,
+    letterhead: data.letterhead,
+    author: data.author,
+  });
+}
+
+/**
+ * Generate Quarterly Report PDF
+ */
+export async function generateQuarterlyReportPDF(data: {
+  quarter: string;
+  year: number;
+  summary: string;
+  achievements: string[];
+  challenges: string[];
+  recommendations: string[];
+  letterhead?: any;
+  author?: string;
+}): Promise<Buffer> {
+  const htmlContent = `
+    <h2>Executive Summary</h2>
+    <p>${data.summary}</p>
+
+    <h2>Key Achievements</h2>
+    <ul>
+      ${data.achievements.map((a) => `<li>${a}</li>`).join("")}
+    </ul>
+
+    <h2>Challenges</h2>
+    <ul>
+      ${data.challenges.map((c) => `<li>${c}</li>`).join("")}
+    </ul>
+
+    <h2>Recommendations</h2>
+    <ul>
+      ${data.recommendations.map((r) => `<li>${r}</li>`).join("")}
+    </ul>
+  `;
+
+  return generatePDF({
+    title: `Quarterly Report - ${data.quarter} ${data.year}`,
+    content: htmlContent,
+    letterhead: data.letterhead,
+    author: data.author,
+  });
+}
+
+/**
+ * Export PDF as file (for testing)
+ */
+export async function savePDFToFile(pdfBuffer: Buffer, filename: string): Promise<string> {
+  try {
+    const fs = require("fs").promises;
+    const path = require("path");
+    const outputDir = path.join(process.cwd(), "exports");
+
+    // Create exports directory if it doesn't exist
+    await fs.mkdir(outputDir, { recursive: true });
+
+    const filepath = path.join(outputDir, filename);
+    await fs.writeFile(filepath, pdfBuffer);
+
+    console.log(`PDF saved to: ${filepath}`);
+    return filepath;
+  } catch (error) {
+    console.error("Error saving PDF:", error);
+    throw new Error("Failed to save PDF");
+  }
+}
